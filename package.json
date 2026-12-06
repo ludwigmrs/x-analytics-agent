@@ -1,0 +1,15 @@
+{
+  "name": "x-analytics-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Relevé et post-mortem des statistiques X sans API : collecte dans le navigateur, résumé et écarts par trait, en JavaScript pur.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "exemple": "node agents/stats-x/run.mjs examples/2026-01-14.json && node agents/post-mortem/run.mjs examples/2026-01-14.json"
+  },
+  "license": "MIT"
+}
