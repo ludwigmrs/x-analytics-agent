@@ -1,57 +1,55 @@
-# Analyse des statistiques X, sans API
+# X analytics, without the API
 
-Un outil pour savoir ce qui marche sur X, sans API payante ni scraping de comptes tiers. Il relève les statistiques de **ton propre compte** sur la page Statistiques de X. Il en tire deux rapports : un résumé (plus vus, engagement, langue, type) et un post-mortem qui compare les posts les moins vus aux plus vus.
+A tool to find out what works on X, with no paid API and no scraping of other people's accounts. It reads the stats of **your own account** from X's Analytics page and turns them into two reports: a summary (most viewed, engagement, language, post type) and a post-mortem that compares your least viewed posts with your most viewed ones.
 
-*X analytics without the API: a Claude Code skill collects your own stats from X's analytics page, then two pure-JS scripts produce a summary and a post-mortem (least vs most viewed posts, gaps by trait, ideas to test).*
+Extracted from my personal content production tool. My own data and numbers are not included: the sample dataset is fictional.
 
-Extrait de mon outil personnel de production de contenu. Mes relevés et mes chiffres n'y sont pas : l'exemple fourni est fictif.
-
-## Comment ça marche
+## How it works
 
 ```mermaid
 flowchart LR
-    A[Page Statistiques de X<br/>ton compte, 28 jours] -->|skill Claude Code<br/>+ collecte.js| B[Relevé JSON<br/>posts + réponses]
-    B --> C[stats-x<br/>résumé]
-    B --> D[post-mortem<br/>moins vus / plus vus]
-    E[Relevé précédent] --> C
-    D --> F[Pistes à tester<br/>jamais appliquées seules]
+    A[X Analytics page<br/>your account, 28 days] -->|Claude Code skill<br/>+ collecte.js| B[JSON snapshot<br/>posts + replies]
+    B --> C[stats-x<br/>summary]
+    B --> D[post-mortem<br/>least / most viewed]
+    E[Previous snapshot] --> C
+    D --> F[Ideas to test<br/>never applied automatically]
 ```
 
-1. **Collecte** : le skill [`/stats-x`](.claude/skills/stats-x/SKILL.md) ouvre la page Statistiques de X dans le navigateur de Claude Code, où tu es déjà connecté. Il lance [`collecte.js`](.claude/skills/stats-x/collecte.js), qui fait défiler la liste et recopie chaque ligne : date, début du texte, impressions, j'aime, réponses, reposts. **En lecture seule** : le skill ne like, ne publie et ne suit rien.
-2. **Résumé** ([`agents/stats-x`](agents/stats-x)) : les 5 posts les plus vus, le meilleur taux d'engagement, la médiane des vues par langue (FR/EN) et par type, et les vues gagnées depuis le relevé précédent. Les posts de la veille sont marqués « en mouvement » : leurs chiffres bougent encore.
-3. **Post-mortem** ([`agents/post-mortem`](agents/post-mortem)) : il met les 3 posts les moins vus face aux 3 plus vus. Il compare ensuite les vues selon plusieurs traits : langue, question dans le texte, chiffre dans la 1re phrase, ouverture sur un avis, longueur de l'accroche, jour de publication.
+1. **Collection**: the [`/stats-x`](.claude/skills/stats-x/SKILL.md) skill opens X's Analytics page in Claude Code's browser, where you are already signed in. It runs [`collecte.js`](.claude/skills/stats-x/collecte.js), which scrolls through the list and copies each row: date, beginning of the text, impressions, likes, replies, reposts. **Read-only**: the skill never likes, posts or follows anything.
+2. **Summary** ([`agents/stats-x`](agents/stats-x)): the 5 most viewed posts, the best engagement rate, median views by language (FR/EN) and by post type, and views gained since the previous snapshot. Posts from the previous day are flagged as "still moving": their numbers are not final yet.
+3. **Post-mortem** ([`agents/post-mortem`](agents/post-mortem)): puts the 3 least viewed posts side by side with the 3 most viewed. It then compares views across several traits: language, a question in the text, a number in the first sentence, opening with an opinion, hook length, day of publication.
 
-## Les garde-fous statistiques
+## Statistical safeguards
 
-Sur un petit compte, quelques posts suffisent à faire croire à une tendance. L'outil se méfie donc de ses propres chiffres :
-- **Médiane, pas moyenne** : un post viral ne fausse pas tout le groupe.
-- **Une piste exige au moins 5 posts de chaque côté** et un écart d'au moins ×1,5 entre les médianes. Sinon, le rapport dit « rien à changer pour l'instant ».
-- **Les posts trop récents sont écartés** du post-mortem, ainsi que les réponses qui ne contiennent que le lien de la source.
-- **Chaque lecture est présentée comme une hypothèse.** Une piste devient une règle d'écriture seulement si l'humain le décide.
+On a small account, a handful of posts is enough to fake a trend. So the tool is suspicious of its own numbers:
+- **Median, not mean**: one viral post does not skew the whole group.
+- **An idea requires at least 5 posts on each side** and a gap of at least ×1.5 between the medians. Otherwise the report says "nothing to change for now".
+- **Posts that are too recent are excluded** from the post-mortem, as are replies that only contain a source link.
+- **Every finding is framed as a hypothesis.** An idea becomes a writing rule only if a human decides so.
 
-## Essayer
+## Try it
 
-Aucune dépendance, Node 20 ou plus :
+No dependencies, Node 20 or later:
 
 ```bash
-npm run exemple   # résumé + post-mortem du relevé fictif examples/2026-01-14.json
+npm run exemple   # summary + post-mortem of the fictional snapshot examples/2026-01-14.json
 npm test          # 13 tests
 ```
 
-Avec tes propres chiffres : installe le dossier [`.claude/skills/stats-x`](.claude/skills/stats-x) dans ton projet Claude Code, connecte-toi à X dans le navigateur, puis tape `/stats-x`. Les relevés sont écrits dans `analytics/x/`, ignoré par git.
+With your own numbers: copy the [`.claude/skills/stats-x`](.claude/skills/stats-x) folder into your Claude Code project, sign in to X in the browser, then type `/stats-x`. Snapshots are written to `analytics/x/`, which is git-ignored.
 
-## Limites
+## Limitations
 
-- **Le relevé dépend de la page de X.** Si X change sa mise en page, les lignes deviennent illisibles. Le script le signale au lieu d'inventer des chiffres.
-- **Seul le début du texte est lu** (environ 140 caractères) : les traits ne disent rien de la suite d'un post long.
-- **La page de X est lue en français** (mois abrégés « janv. », « déc. »). Pour une interface en anglais, il faut adapter `MOIS` dans [`stats.mjs`](agents/stats-x/lib/stats.mjs).
-- Le type « avent » correspond à une de mes séries de posts : c'est un exemple de détection de série, à adapter à tes formats.
+- **Collection depends on X's page layout.** If X changes it, rows become unreadable. The script reports this instead of making up numbers.
+- **Only the beginning of each post is read** (about 140 characters): traits say nothing about the rest of a long post.
+- **The X page is expected in French** (abbreviated months such as "janv.", "déc."). For an English interface, adapt `MOIS` in [`stats.mjs`](agents/stats-x/lib/stats.mjs).
+- The "avent" post type matches one of my own post series: it is an example of series detection, to adapt to your own formats.
 
-## Voir aussi
+## See also
 
-- [veille-ia-agent](https://github.com/ludwigmrs/veille-ia-agent) : la veille IA qui rédige les brouillons de posts X.
-- [synthese-linkedin-agent](https://github.com/ludwigmrs/synthese-linkedin-agent) : la synthèse de la semaine et les brouillons LinkedIn.
+- [veille-ia-agent](https://github.com/ludwigmrs/veille-ia-agent): AI news monitoring that drafts X posts.
+- [synthese-linkedin-agent](https://github.com/ludwigmrs/synthese-linkedin-agent): weekly digest and LinkedIn drafts.
 
-## Licence
+## License
 
 MIT
