@@ -47,7 +47,7 @@ With your own numbers: copy the [`.claude/skills/stats-x`](.claude/skills/stats-
 
 ## See also
 
-- [veille-ia-agent](https://github.com/ludwigmrs/veille-ia-agent): AI news monitoring that drafts X posts.
+- [ai-news-agent](https://github.com/ludwigmrs/ai-news-agent): AI news watch that drafts X posts.
 - [synthese-linkedin-agent](https://github.com/ludwigmrs/synthese-linkedin-agent): weekly digest and LinkedIn drafts.
 
 ## License
